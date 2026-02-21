@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>住まい診断 - あなたにぴったりの物件を</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #00469b;
+      --primary-light: #e8f0fa;
+      --primary-hover: #003876;
+      --text: #1a1a1a;
+      --text-muted: #555;
+      --border: #e0e0e0;
+      --border-radius: 12px;
+      --shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      --shadow-hover: 0 4px 16px rgba(0, 70, 155, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(160deg, #f5f9ff 0%, #eef4fc 100%);
+      font-family: 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      padding: 24px;
+    }
+
+    #diag-tool {
+      max-width: 480px;
+      width: 100%;
+      background: #fff;
+      border-radius: 20px;
+      padding: 32px 28px;
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(0, 70, 155, 0.08);
+    }
+
+    .progress-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-bottom: 28px;
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 2px;
+      transition: width 0.3s ease;
+    }
+
+    .step-content {
+      display: none;
+    }
+
+    .step-content.active {
+      display: block;
+    }
+
+    .step-header {
+      margin-bottom: 24px;
+    }
+
+    .step-header span {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--primary);
+      letter-spacing: 0.05em;
+      margin-bottom: 4px;
+    }
+
+    .step-header h3 {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .options button {
+      padding: 18px 20px;
+      border: 2px solid var(--border);
+      background: #fff;
+      border-radius: var(--border-radius);
+      text-align: left;
+      cursor: pointer;
+      font-family: inherit;
+      transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+    }
+
+    .options button:hover {
+      border-color: rgba(0, 70, 155, 0.4);
+      background: var(--primary-light);
+      box-shadow: var(--shadow);
+    }
+
+    .options button.selected,
+    .options button:focus-visible {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      box-shadow: 0 0 0 3px rgba(0, 70, 155, 0.15);
+      outline: none;
+    }
+
+    .options button strong {
+      font-size: 1.05rem;
+      font-weight: 600;
+      display: block;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .options button span {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .nav-buttons button {
+      flex: 1;
+      padding: 14px 20px;
+      border-radius: var(--border-radius);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, border-color 0.2s;
+      text-align: center;
+    }
+
+    .nav-btn-back {
+      background: #fff;
+      border: 2px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .nav-btn-back:hover:not(:disabled) {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .nav-btn-back:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .nav-btn-next {
+      background: var(--primary);
+      border: 2px solid var(--primary);
+      color: #fff;
+    }
+
+    .nav-btn-next:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .nav-btn-next:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    /* 結果ページ */
+    .result-view {
+      display: none;
+    }
+
+    .result-view.active {
+      display: block;
+    }
+
+    .diagnosis-view {
+      display: block;
+    }
+
+    .diagnosis-view.hidden {
+      display: none;
+    }
+
+    .result-header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    .result-header h2 {
+      margin: 0 0 8px;
+      font-size: 1.35rem;
+      color: var(--text);
+    }
+
+    .result-header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text-muted);
+    }
+
+    .mansion-card {
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: var(--border-radius);
+      overflow: hidden;
+      margin-bottom: 16px;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+
+    .mansion-card:hover {
+      border-color: var(--primary);
+      box-shadow: var(--shadow-hover);
+    }
+
+    .mansion-card-image {
+      width: 100%;
+      aspect-ratio: 16/10;
+      object-fit: cover;
+      background: var(--primary-light);
+    }
+
+    .mansion-card-body {
+      padding: 18px 20px;
+    }
+
+    .mansion-card h4 {
+      margin: 0 0 8px;
+      font-size: 1.1rem;
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    .mansion-card .mansion-desc {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.5;
+      margin-bottom: 12px;
+    }
+
+    .mansion-card .mansion-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mansion-tag {
+      font-size: 0.75rem;
+      padding: 4px 10px;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 20px;
+      font-weight: 500;
+    }
+
+    .result-retry {
+      display: block;
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      text-align: center;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: var(--border-radius);
+      color: var(--text-muted);
+      font-family: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+    }
+
+    .result-retry:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .result-link {
+      display: inline-block;
+      margin-top: 20px;
+      font-size: 0.9rem;
+      color: var(--primary);
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.2s;
+    }
+
+    .result-link:hover {
+      opacity: 0.8;
+      text-decoration: underline;
+    }
+
+    .no-result {
+      text-align: center;
+      padding: 32px 20px;
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div id="diag-tool">
+    <div class="diagnosis-view" id="diagnosisView">
+    <div class="progress-bar">
+      <div class="progress-bar-fill" id="progress" style="width: 33.33%;"></div>
+    </div>
+
+    <!-- Step 1: エリア -->
+    <div class="step-content active" data-step="1">
+      <div class="step-header">
+        <span>Step 1 / 3</span>
+        <h3>希望のエリアは？</h3>
+      </div>
+      <div class="options">
+        <button type="button" data-value="north">
+          <strong>北（梅田周辺）</strong>
+          <span>ターミナル駅直結。ビジネス・ショッピングに最適。</span>
+        </button>
+        <button type="button" data-value="center">
+          <strong>中央（本町・北浜）</strong>
+          <span>金融街・ビジネス街。落ち着いた都会の雰囲気。</span>
+        </button>
+        <button type="button" data-value="west-south">
+          <strong>西・南（難波・堀江）</strong>
+          <span>繁華街・トレンドスポット。活気ある街並み。</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 2: 広さ -->
+    <div class="step-content" data-step="2">
+      <div class="step-header">
+        <span>Step 2 / 3</span>
+        <h3>希望の広さは？</h3>
+      </div>
+      <div class="options">
+        <button type="button" data-value="55">
+          <strong>55㎡〜 コンパクト2LDK</strong>
+          <span>効率重視・共働き夫婦に。スマートな暮らしを。</span>
+        </button>
+        <button type="button" data-value="65">
+          <strong>65㎡〜 スタンダード2LDK</strong>
+          <span>リビングの開放感・収納重視。標準的なゆとり。</span>
+        </button>
+        <button type="button" data-value="75">
+          <strong>75㎡〜 プレミアム2LDK</strong>
+          <span>ゆとりある広さ・高級感重視。贅沢な空間を。</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Step 3: 価値観 -->
+    <div class="step-content" data-step="3">
+      <div class="step-header">
+        <span>Step 3 / 3</span>
+        <h3>重視するポイントは？</h3>
+      </div>
+      <div class="options">
+        <button type="button" data-value="convenience">
+          <strong>利便性（駅近）</strong>
+          <span>通勤・買い物に便利。毎日の動線を最優先に。</span>
+        </button>
+        <button type="button" data-value="view">
+          <strong>眺望</strong>
+          <span>景色を楽しむ暮らし。開放感のある住空間を。</span>
+        </button>
+        <button type="button" data-value="facilities">
+          <strong>施設充実</strong>
+          <span>ラウンジ・ジムなど。快適な住環境を重視。</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="nav-buttons">
+      <button type="button" class="nav-btn-back" id="btnBack" disabled>戻る</button>
+      <button type="button" class="nav-btn-next" id="btnNext">次へ</button>
+    </div>
+    </div>
+
+    <!-- 結果表示 -->
+    <div class="result-view" id="resultView">
+      <div class="progress-bar">
+        <div class="progress-bar-fill" style="width: 100%;"></div>
+      </div>
+      <div class="result-header" id="resultHeader">
+        <h2>あなたにおすすめの物件</h2>
+        <p id="resultSummary">診断結果に基づいたおすすめです</p>
+      </div>
+      <div id="resultCards"></div>
+      <a href="https://sumumu.life/osaka/tower-mansion/lp3" target="_blank" rel="noopener" class="result-link">
+        → タワーマンション一覧を見る（sumumu.life）
+      </a>
+      <button type="button" class="result-retry" id="btnRetry">もう一度診断する</button>
+    </div>
+  </div>
+
+  <script>
+    let currentStep = 1;
+    const totalSteps = 3;
+    const answers = {};
+
+    // sumumu.life記事のマンションデータ（https://sumumu.life/osaka/tower-mansion/lp3）
+    const MANSIONS = [
+      { id: 'geo-grande-umeda', name: 'ジオグランデ梅田', area: 'north', sizes: ['55','65','75'], values: ['convenience','facilities'], desc: '阪急梅田駅徒歩3分。NU茶屋町が併設。31階建て186戸。', img: 'https://picsum.photos/seed/geo-grande-umeda/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'fine-tower-umeda', name: 'ザ・ファインタワー梅田豊崎', area: 'north', sizes: ['65','75'], values: ['convenience','view'], desc: '梅田エリアの高層タワー。都心の眺望を楽しめる。', img: 'https://picsum.photos/seed/fine-tower-umeda/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'city-tower-tenma', name: 'シティタワー大阪天満', area: 'north', sizes: ['55','65'], values: ['convenience'], desc: '天満駅近く。ビジネス・生活に便利な立地。', img: 'https://picsum.photos/seed/city-tower-tenma/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'city-tower-hommachi', name: 'シティタワー大阪本町', area: 'center', sizes: ['55','65','75'], values: ['convenience','facilities'], desc: '本町駅直結。金融街の中心に位置。', img: 'https://picsum.photos/seed/city-tower-hommachi/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'park-tower-kitahama', name: 'パークタワー北浜', area: 'center', sizes: ['65','75'], values: ['convenience','view'], desc: '北浜エリア。淀屋橋・北浜駅アクセス良好。', img: 'https://picsum.photos/seed/park-tower-kitahama/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'park-tower-kitahama-14f', name: 'パークタワー北浜 14F', area: 'center', sizes: ['55','65'], values: ['convenience'], desc: '北浜の低層階。落ち着いた住環境。', img: 'https://picsum.photos/seed/park-kitahama-14f/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'park-tower-kitahama-32f', name: 'パークタワー北浜 32F', area: 'center', sizes: ['75'], values: ['view','facilities'], desc: '高層階。淀川・都心の眺望が魅力。', img: 'https://picsum.photos/seed/park-kitahama-32f/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'plans-tower-bingo', name: 'プランズタワー大阪備後町', area: 'center', sizes: ['65','75'], values: ['facilities','convenience'], desc: '備後町。共用施設充実のタワーマンション。', img: 'https://picsum.photos/seed/plans-tower-bingo/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' },
+      { id: 'presence-legend-shinmachi', name: 'プレサンスレジェンド大阪新町タワー', area: 'center', sizes: ['55','65','75'], values: ['facilities','view'], desc: '新町。本町・堀江にアクセス良好。', img: 'https://picsum.photos/seed/presence-legend-shinmachi/800/500', url: 'https://sumumu.life/osaka/tower-mansion/lp3' }
+    ];
+
+    function getRecommendedMansions(area, size, value) {
+      const areaMansions = area === 'west-south'
+        ? MANSIONS.filter(m => m.area === 'center')  // 西・南は記事に該当なし→中央を表示
+        : MANSIONS.filter(m => m.area === area);
+
+      const scored = areaMansions
+        .map(m => {
+          let score = 0;
+          if (m.sizes.includes(size)) score += 2;
+          if (m.values.includes(value)) score += 2;
+          return { ...m, score };
+        })
+        .sort((a, b) => b.score - a.score);
+
+      return scored.filter(m => m.score > 0).length > 0
+        ? scored.filter(m => m.score > 0).slice(0, 3)
+        : scored.slice(0, 3);  // 該当なし時はエリア内で上位3件
+    }
+
+    function showResult() {
+      const area = answers.step1;
+      const size = answers.step2;
+      const value = answers.step3;
+      const recommended = getRecommendedMansions(area, size, value);
+
+      document.getElementById('diagnosisView').classList.add('hidden');
+      document.getElementById('resultView').classList.add('active');
+
+      const areaLabels = { north: '北（梅田周辺）', center: '中央（本町・北浜）', 'west-south': '西・南（難波・堀江）' };
+      const sizeLabels = { 55: 'コンパクト2LDK', 65: 'スタンダード2LDK', 75: 'プレミアム2LDK' };
+      const valueLabels = { convenience: '利便性', view: '眺望', facilities: '施設充実' };
+
+      const summaryEl = document.getElementById('resultSummary');
+      if (area === 'west-south') {
+        summaryEl.innerHTML = `西・南エリアの該当物件が少ないため、<strong>中央（本町・北浜）</strong>の物件を表示しています。<br>本町・堀江は難波へのアクセスも良好です。`;
+      } else {
+        summaryEl.textContent = `${areaLabels[area]} × ${sizeLabels[size]} × ${valueLabels[value]} に基づくおすすめです`;
+      }
+
+      const container = document.getElementById('resultCards');
+      if (recommended.length === 0) {
+        container.innerHTML = '<div class="no-result">該当する物件が見つかりませんでした。<br>条件を変えてお試しください。</div>';
+      } else {
+        container.innerHTML = recommended.map(m => `
+          <a href="${m.url}" target="_blank" rel="noopener" class="mansion-card">
+            <img src="${m.img}" alt="${m.name}" class="mansion-card-image" loading="lazy">
+            <div class="mansion-card-body">
+              <h4>${m.name}</h4>
+              <p class="mansion-desc">${m.desc}</p>
+              <div class="mansion-tags">
+                <span class="mansion-tag">${areaLabels[m.area]}</span>
+                <span class="mansion-tag">2LDK</span>
+              </div>
+            </div>
+          </a>
+        `).join('');
+      }
+
+      document.getElementById('resultView').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function backToDiagnosis() {
+      document.getElementById('diagnosisView').classList.remove('hidden');
+      document.getElementById('resultView').classList.remove('active');
+    }
+
+    const progressEl = document.getElementById('progress');
+    const btnBack = document.getElementById('btnBack');
+    const btnNext = document.getElementById('btnNext');
+    const stepContents = document.querySelectorAll('.step-content');
+
+    function updateUI() {
+      progressEl.style.width = `${(currentStep / totalSteps) * 100}%`;
+      stepContents.forEach(el => {
+        el.classList.toggle('active', parseInt(el.dataset.step) === currentStep);
+      });
+      btnBack.disabled = currentStep === 1;
+      btnNext.textContent = currentStep === totalSteps ? '結果を見る' : '次へ';
+
+      const activeContent = document.querySelector(`.step-content[data-step="${currentStep}"]`);
+      const selectedValue = answers[`step${currentStep}`];
+      if (activeContent && selectedValue) {
+        activeContent.querySelectorAll('.options button').forEach(btn => {
+          btn.classList.toggle('selected', btn.dataset.value === selectedValue);
+        });
+      } else {
+        activeContent?.querySelectorAll('.options button').forEach(btn => btn.classList.remove('selected'));
+      }
+    }
+
+    function selectOption(btn) {
+      const content = btn.closest('.step-content');
+      const step = parseInt(content.dataset.step);
+      content.querySelectorAll('.options button').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      answers[`step${step}`] = btn.dataset.value;
+    }
+
+    document.querySelectorAll('.options button').forEach(btn => {
+      btn.addEventListener('click', () => selectOption(btn));
+    });
+
+    btnNext.addEventListener('click', () => {
+      const selectedValue = answers[`step${currentStep}`];
+      if (!selectedValue && currentStep < totalSteps) return;
+
+      if (currentStep < totalSteps) {
+        currentStep++;
+        updateUI();
+      } else {
+        showResult();
+      }
+    });
+
+    btnBack.addEventListener('click', () => {
+      if (currentStep > 1) {
+        currentStep--;
+        updateUI();
+      }
+    });
+
+    document.getElementById('btnRetry').addEventListener('click', () => {
+      currentStep = 1;
+      Object.keys(answers).forEach(k => delete answers[k]);
+      updateUI();
+      backToDiagnosis();
+    });
+
+    updateUI();
+  </script>
+</body>
+</html>
